@@ -1,3 +1,5 @@
+export type PortalRole = 'HR' | 'EMPLOYEE';
+
 export interface LoginRequest {
   identifier: string;
   password: string;
@@ -10,6 +12,9 @@ export interface AuthUser {
   phone: string;
   roleLabel: string;
   organization: string;
+  portalRole: PortalRole;
+  employeeCode?: string;
+  department?: string;
   avatarUrl?: string;
 }
 

@@ -1,10 +1,17 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { EmployeeLayout } from './components/employee-portal/EmployeeLayout';
 import { AppLayout } from './components/layout/AppLayout';
 import { AccountsPage } from './pages/AccountsPage';
 import { AttendanceLogsPage } from './pages/AttendanceLogsPage';
 import { ContractsPage } from './pages/ContractsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EmployeeAttendancePage } from './pages/employee/EmployeeAttendancePage';
+import { EmployeeHomePage } from './pages/employee/EmployeeHomePage';
+import { EmployeeNotificationsPage } from './pages/employee/EmployeeNotificationsPage';
+import { EmployeePayslipPage } from './pages/employee/EmployeePayslipPage';
+import { EmployeeProfilePortalPage } from './pages/employee/EmployeeProfilePortalPage';
+import { EmployeeRequestsPage } from './pages/employee/EmployeeRequestsPage';
 import { EmployeeProfilePage } from './pages/EmployeeProfilePage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { LoginPage } from './pages/LoginPage';
@@ -26,14 +33,36 @@ export function App() {
     setSession(null);
   };
 
-  const renderProtected = (element: React.ReactNode, fullBleed = false) => {
+  const homeRouteForSession = (current: AuthSession | null): string => {
+    if (!current) return '/login';
+    return current.user.portalRole === 'EMPLOYEE' ? '/employee' : '/dashboard';
+  };
+
+  const renderProtected = (element: ReactNode, fullBleed = false) => {
     if (!session) {
       return <Navigate to="/login" replace />;
+    }
+    if (session.user.portalRole !== 'HR') {
+      return <Navigate to="/employee" replace />;
     }
     return (
       <AppLayout user={session.user} onLogout={handleLogout} fullBleed={fullBleed}>
         {element}
       </AppLayout>
+    );
+  };
+
+  const renderEmployeeProtected = (element: ReactNode) => {
+    if (!session) {
+      return <Navigate to="/login" replace />;
+    }
+    if (session.user.portalRole !== 'EMPLOYEE') {
+      return <Navigate to="/dashboard" replace />;
+    }
+    return (
+      <EmployeeLayout user={session.user} onLogout={handleLogout}>
+        {element}
+      </EmployeeLayout>
     );
   };
 
@@ -44,12 +73,14 @@ export function App() {
           path="/login"
           element={
             session ? (
-              <Navigate to="/dashboard" replace />
+              <Navigate to={homeRouteForSession(session)} replace />
             ) : (
               <LoginPage onLoginSuccess={setSession} />
             )
           }
         />
+
+        {/* HR / Admin Portal Routes (preserved 100%) */}
         <Route path="/dashboard" element={renderProtected(<DashboardPage />)} />
         <Route path="/employees" element={renderProtected(<EmployeesPage />, true)} />
         <Route
@@ -97,9 +128,78 @@ export function App() {
             session ? <SettingsPage currentUser={session.user} /> : null,
           )}
         />
+
+        {/* Employee Portal Routes (portalRole === 'EMPLOYEE') */}
+        <Route
+          path="/employee"
+          element={renderEmployeeProtected(<EmployeeHomePage />)}
+        />
+        <Route
+          path="/employee/attendance"
+          element={renderEmployeeProtected(<EmployeeAttendancePage view="clock" />)}
+        />
+        <Route
+          path="/employee/attendance/schedule"
+          element={renderEmployeeProtected(<EmployeeAttendancePage view="schedule" />)}
+        />
+        <Route
+          path="/employee/attendance/history"
+          element={renderEmployeeProtected(<EmployeeAttendancePage view="history" />)}
+        />
+        <Route
+          path="/employee/attendance/timesheet"
+          element={renderEmployeeProtected(<EmployeeAttendancePage view="timesheet" />)}
+        />
+        <Route
+          path="/employee/requests"
+          element={renderEmployeeProtected(<EmployeeRequestsPage mode="list" />)}
+        />
+        <Route
+          path="/employee/requests/new"
+          element={renderEmployeeProtected(<EmployeeRequestsPage mode="create" />)}
+        />
+        <Route
+          path="/employee/profile"
+          element={renderEmployeeProtected(
+            <EmployeeProfilePortalPage section="personal" onLogout={handleLogout} />,
+          )}
+        />
+        <Route
+          path="/employee/profile/work"
+          element={renderEmployeeProtected(
+            <EmployeeProfilePortalPage section="work" onLogout={handleLogout} />,
+          )}
+        />
+        <Route
+          path="/employee/profile/contract"
+          element={renderEmployeeProtected(
+            <EmployeeProfilePortalPage section="contract" onLogout={handleLogout} />,
+          )}
+        />
+        <Route
+          path="/employee/profile/leave"
+          element={renderEmployeeProtected(
+            <EmployeeProfilePortalPage section="leave" onLogout={handleLogout} />,
+          )}
+        />
+        <Route
+          path="/employee/profile/security"
+          element={renderEmployeeProtected(
+            <EmployeeProfilePortalPage section="security" onLogout={handleLogout} />,
+          )}
+        />
+        <Route
+          path="/employee/payslips"
+          element={renderEmployeeProtected(<EmployeePayslipPage />)}
+        />
+        <Route
+          path="/employee/notifications"
+          element={renderEmployeeProtected(<EmployeeNotificationsPage />)}
+        />
+
         <Route
           path="*"
-          element={<Navigate to={session ? '/dashboard' : '/login'} replace />}
+          element={<Navigate to={homeRouteForSession(session)} replace />}
         />
       </Routes>
     </BrowserRouter>

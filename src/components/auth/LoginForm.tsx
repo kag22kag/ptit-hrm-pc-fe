@@ -1,6 +1,9 @@
 import { AlertCircle, CheckCircle2, ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { MOCK_DEMO_CREDENTIALS } from '../../data/authMock';
+import {
+  MOCK_DEMO_CREDENTIALS,
+  MOCK_EMPLOYEE_DEMO_CREDENTIALS,
+} from '../../data/authMock';
 import type { AsyncStatus } from '../../types/common';
 
 interface LoginFormProps {
@@ -21,6 +24,12 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
   const handleFillDemo = () => {
     setIdentifier(MOCK_DEMO_CREDENTIALS.identifier);
     setPassword(MOCK_DEMO_CREDENTIALS.password);
+    setErrorMessage('');
+  };
+
+  const handleFillEmployeeDemo = () => {
+    setIdentifier(MOCK_EMPLOYEE_DEMO_CREDENTIALS.identifier);
+    setPassword(MOCK_EMPLOYEE_DEMO_CREDENTIALS.password);
     setErrorMessage('');
   };
 
@@ -153,15 +162,25 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
               </button>
             </div>
 
-            {/* Forgot password link */}
-            <div className="mt-[18px] flex items-center justify-between">
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="cursor-pointer text-xs font-normal text-[#49a5c1] hover:underline"
-              >
-                Điền nhanh tài khoản mẫu
-              </button>
+            {/* Quick demo fillers + Forgot password link */}
+            <div className="mt-[18px] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleFillDemo}
+                  className="cursor-pointer text-xs font-medium text-[#49a5c1] hover:underline"
+                >
+                  Điền nhanh tài khoản HR
+                </button>
+                <span className="text-xs text-[#dce3ea]">|</span>
+                <button
+                  type="button"
+                  onClick={handleFillEmployeeDemo}
+                  className="cursor-pointer text-xs font-medium text-[#247b95] hover:underline"
+                >
+                  Điền nhanh tài khoản Nhân viên
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => switchMode('forgot')}

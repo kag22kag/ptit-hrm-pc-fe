@@ -1,4 +1,4 @@
-import { MOCK_AUTH_SESSION } from '../data/authMock';
+import { MOCK_AUTH_SESSION, MOCK_EMPLOYEE_AUTH_SESSION } from '../data/authMock';
 import type {
   AuthSession,
   AuthUser,
@@ -33,6 +33,9 @@ export function readStoredSession(): AuthSession | null {
       return null;
     }
     const user = JSON.parse(rawUser) as AuthUser;
+    if (!user.portalRole) {
+      user.portalRole = 'HR';
+    }
     return { accessToken: token, user };
   } catch {
     return null;
@@ -62,11 +65,22 @@ export const authService = {
         throw new ApiClientError('Email/số điện thoại hoặc mật khẩu không chính xác.', 401, 'INVALID_CREDENTIALS');
       }
 
+      const normalized = identifier.toLowerCase();
+      const isEmployeeLogin =
+        normalized === 'user1@company.com' ||
+        normalized === '0900000001' ||
+        normalized.startsWith('nv') ||
+        normalized.includes('employee');
+
+      const baseSession = isEmployeeLogin
+        ? MOCK_EMPLOYEE_AUTH_SESSION
+        : MOCK_AUTH_SESSION;
+
       const session: AuthSession = {
-        ...MOCK_AUTH_SESSION,
+        ...baseSession,
         user: {
-          ...MOCK_AUTH_SESSION.user,
-          email: identifier.includes('@') ? identifier : MOCK_AUTH_SESSION.user.email,
+          ...baseSession.user,
+          email: identifier.includes('@') ? identifier : baseSession.user.email,
         },
       };
       persistSession(session);

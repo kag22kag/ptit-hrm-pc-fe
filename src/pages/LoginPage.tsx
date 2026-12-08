@@ -14,7 +14,9 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const handleLogin = async (identifier: string, password: string) => {
     const session = await authService.login({ identifier, password });
     onLoginSuccess(session);
-    navigate('/dashboard', { replace: true });
+    navigate(session.user.portalRole === 'EMPLOYEE' ? '/employee' : '/dashboard', {
+      replace: true,
+    });
   };
 
   const handleForgotPassword = async (identifier: string): Promise<string> => {
