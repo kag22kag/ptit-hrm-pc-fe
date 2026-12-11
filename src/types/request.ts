@@ -22,6 +22,7 @@ export interface RequestRecord {
   code: string;
   employeeId: string;
   employeeName: string;
+  department?: string;
   isMine: boolean;
   type: RequestType;
   typeLabel: string;

@@ -9,6 +9,7 @@ import type { NotificationItem } from '../../types/notification';
 import { EmptyState } from '../common/EmptyState';
 import { ErrorState } from '../common/ErrorState';
 import { LoadingState } from '../common/LoadingState';
+import { WorkspaceSwitcher } from '../common/WorkspaceSwitcher';
 
 interface NavLinkItem {
   key: NavModuleKey;
@@ -165,8 +166,10 @@ export function Header({ user, onLogout }: HeaderProps) {
         {/* Utility Actions & Dropdowns */}
         <div
           ref={dropdownContainerRef}
-          className="relative flex shrink-0 items-center gap-4 sm:gap-[22px]"
+          className="relative flex shrink-0 items-center gap-3 sm:gap-[18px]"
         >
+          <WorkspaceSwitcher user={user} currentMode="management" />
+
           {/* Bell / Notifications */}
           <button
             type="button"

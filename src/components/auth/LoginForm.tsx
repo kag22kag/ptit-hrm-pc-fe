@@ -1,25 +1,54 @@
 import { AlertCircle, CheckCircle2, ChevronLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   MOCK_DEMO_CREDENTIALS,
   MOCK_EMPLOYEE_DEMO_CREDENTIALS,
+  MOCK_MANAGER_DEMO_CREDENTIALS,
 } from '../../data/authMock';
 import type { AsyncStatus } from '../../types/common';
 
 interface LoginFormProps {
+  initialMode?: 'login' | 'forgot';
+  initialIdentifier?: string;
+  loginSuccessNotice?: string;
   onLogin: (identifier: string, password: string) => Promise<void>;
   onForgotPassword: (identifier: string) => Promise<string>;
+  onForgotStepSuccess?: (identifier: string) => void;
+  onModeChange?: (mode: 'login' | 'forgot') => void;
 }
 
-export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
-  const [mode, setMode] = useState<'login' | 'forgot'>('login');
-  const [identifier, setIdentifier] = useState<string>('');
+export function LoginForm({
+  initialMode = 'login',
+  initialIdentifier = '',
+  loginSuccessNotice = '',
+  onLogin,
+  onForgotPassword,
+  onForgotStepSuccess,
+  onModeChange,
+}: LoginFormProps) {
+  const [mode, setMode] = useState<'login' | 'forgot'>(initialMode);
+  const [identifier, setIdentifier] = useState<string>(initialIdentifier);
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
   const [status, setStatus] = useState<AsyncStatus>('idle');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string>('');
+  const [noticeMessage, setNoticeMessage] = useState<string>(loginSuccessNotice);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
+
+  useEffect(() => {
+    if (initialIdentifier) {
+      setIdentifier(initialIdentifier);
+    }
+  }, [initialIdentifier]);
+
+  useEffect(() => {
+    setNoticeMessage(loginSuccessNotice);
+  }, [loginSuccessNotice]);
 
   const handleFillDemo = () => {
     setIdentifier(MOCK_DEMO_CREDENTIALS.identifier);
@@ -30,6 +59,12 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
   const handleFillEmployeeDemo = () => {
     setIdentifier(MOCK_EMPLOYEE_DEMO_CREDENTIALS.identifier);
     setPassword(MOCK_EMPLOYEE_DEMO_CREDENTIALS.password);
+    setErrorMessage('');
+  };
+
+  const handleFillManagerDemo = () => {
+    setIdentifier(MOCK_MANAGER_DEMO_CREDENTIALS.identifier);
+    setPassword(MOCK_MANAGER_DEMO_CREDENTIALS.password);
     setErrorMessage('');
   };
 
@@ -78,7 +113,11 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
     try {
       const message = await onForgotPassword(trimmedIdentifier);
       setStatus('success');
-      setSuccessMessage(message);
+      if (onForgotStepSuccess) {
+        onForgotStepSuccess(trimmedIdentifier);
+      } else {
+        setSuccessMessage(message);
+      }
     } catch (error) {
       setStatus('error');
       setErrorMessage(
@@ -92,6 +131,8 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
     setStatus('idle');
     setErrorMessage('');
     setSuccessMessage('');
+    setNoticeMessage('');
+    onModeChange?.(nextMode);
   };
 
   const isLoading = status === 'loading';
@@ -128,6 +169,7 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
               onChange={(event) => {
                 setIdentifier(event.target.value);
                 if (errorMessage) setErrorMessage('');
+                if (noticeMessage) setNoticeMessage('');
               }}
               placeholder="Email hoặc số điện thoại"
               disabled={isLoading}
@@ -147,6 +189,7 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
                 onChange={(event) => {
                   setPassword(event.target.value);
                   if (errorMessage) setErrorMessage('');
+                  if (noticeMessage) setNoticeMessage('');
                 }}
                 placeholder="Mật khẩu"
                 disabled={isLoading}
@@ -164,13 +207,21 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
 
             {/* Quick demo fillers + Forgot password link */}
             <div className="mt-[18px] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   onClick={handleFillDemo}
                   className="cursor-pointer text-xs font-medium text-[#49a5c1] hover:underline"
                 >
                   Điền nhanh tài khoản HR
+                </button>
+                <span className="text-xs text-[#dce3ea]">|</span>
+                <button
+                  type="button"
+                  onClick={handleFillManagerDemo}
+                  className="cursor-pointer text-xs font-medium text-[#1b647a] hover:underline"
+                >
+                  Điền nhanh tài khoản Manager
                 </button>
                 <span className="text-xs text-[#dce3ea]">|</span>
                 <button
@@ -198,6 +249,14 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{errorMessage}</span>
+              </div>
+            ) : noticeMessage ? (
+              <div
+                role="status"
+                className="mt-4 flex items-center gap-2 rounded-lg bg-[#49a5c1]/15 px-4 py-3 text-sm text-[#247b95]"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{noticeMessage}</span>
               </div>
             ) : null}
 
@@ -235,6 +294,7 @@ export function LoginForm({ onLogin, onForgotPassword }: LoginFormProps) {
               onChange={(event) => {
                 setIdentifier(event.target.value);
                 if (errorMessage) setErrorMessage('');
+                if (noticeMessage) setNoticeMessage('');
               }}
               placeholder="Email hoặc số điện thoại"
               disabled={isLoading}

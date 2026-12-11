@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { EmployeeLayout } from './components/employee-portal/EmployeeLayout';
 import { AppLayout } from './components/layout/AppLayout';
+import { ManagerLayout } from './components/manager/ManagerLayout';
 import { AccountsPage } from './pages/AccountsPage';
 import { AttendanceLogsPage } from './pages/AttendanceLogsPage';
 import { ContractsPage } from './pages/ContractsPage';
@@ -15,6 +16,8 @@ import { EmployeeRequestsPage } from './pages/employee/EmployeeRequestsPage';
 import { EmployeeProfilePage } from './pages/EmployeeProfilePage';
 import { EmployeesPage } from './pages/EmployeesPage';
 import { LoginPage } from './pages/LoginPage';
+import { ManagerApprovalsPage } from './pages/manager/ManagerApprovalsPage';
+import { ManagerEmployeesPage } from './pages/manager/ManagerEmployeesPage';
 import { PayrollHistoryPage } from './pages/PayrollHistoryPage';
 import { PayrollPage } from './pages/PayrollPage';
 import { PayslipsPage } from './pages/PayslipsPage';
@@ -23,7 +26,12 @@ import { SettingsPage } from './pages/SettingsPage';
 import { TimesheetPage } from './pages/TimesheetPage';
 import { WorkSchedulePage } from './pages/WorkSchedulePage';
 import { authService, readStoredSession } from './services/authService';
-import type { AuthSession } from './types/auth';
+import {
+  getDefaultHomeRoute,
+  hasHrPortalAccess,
+  hasManagementAccess,
+  type AuthSession,
+} from './types/auth';
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => readStoredSession());
@@ -35,15 +43,15 @@ export function App() {
 
   const homeRouteForSession = (current: AuthSession | null): string => {
     if (!current) return '/login';
-    return current.user.portalRole === 'EMPLOYEE' ? '/employee' : '/dashboard';
+    return getDefaultHomeRoute(current.user.portalRole);
   };
 
   const renderProtected = (element: ReactNode, fullBleed = false) => {
     if (!session) {
       return <Navigate to="/login" replace />;
     }
-    if (session.user.portalRole !== 'HR') {
-      return <Navigate to="/employee" replace />;
+    if (!hasHrPortalAccess(session.user.portalRole)) {
+      return <Navigate to={getDefaultHomeRoute(session.user.portalRole)} replace />;
     }
     return (
       <AppLayout user={session.user} onLogout={handleLogout} fullBleed={fullBleed}>
@@ -52,12 +60,23 @@ export function App() {
     );
   };
 
-  const renderEmployeeProtected = (element: ReactNode) => {
+  const renderManagerProtected = (element: ReactNode) => {
     if (!session) {
       return <Navigate to="/login" replace />;
     }
-    if (session.user.portalRole !== 'EMPLOYEE') {
-      return <Navigate to="/dashboard" replace />;
+    if (!hasManagementAccess(session.user.portalRole)) {
+      return <Navigate to="/employee" replace />;
+    }
+    return (
+      <ManagerLayout user={session.user} onLogout={handleLogout}>
+        {element}
+      </ManagerLayout>
+    );
+  };
+
+  const renderEmployeeProtected = (element: ReactNode) => {
+    if (!session) {
+      return <Navigate to="/login" replace />;
     }
     return (
       <EmployeeLayout user={session.user} onLogout={handleLogout}>
@@ -129,7 +148,25 @@ export function App() {
           )}
         />
 
-        {/* Employee Portal Routes (portalRole === 'EMPLOYEE') */}
+        {/* Manager Portal Routes (MANAGER / HR / DIRECTOR) */}
+        <Route
+          path="/manager"
+          element={<Navigate to="/manager/approvals" replace />}
+        />
+        <Route
+          path="/manager/approvals"
+          element={renderManagerProtected(
+            <ManagerApprovalsPage user={session?.user ?? null} />,
+          )}
+        />
+        <Route
+          path="/manager/employees"
+          element={renderManagerProtected(
+            <ManagerEmployeesPage user={session?.user ?? null} />,
+          )}
+        />
+
+        {/* Employee Portal Routes (accessible to EMPLOYEE, MANAGER, HR, DIRECTOR) */}
         <Route
           path="/employee"
           element={renderEmployeeProtected(<EmployeeHomePage />)}

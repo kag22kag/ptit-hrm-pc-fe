@@ -61,3 +61,33 @@ export interface PayrollDataIssue {
   issue: string;
   severity: 'warning' | 'info';
 }
+
+export type AttendanceAuditStatus = 'CONG_LOI';
+
+export type AuditPreviewMockScenario = 'with_errors' | 'clean';
+
+export interface PayrollAuditPreviewRequest {
+  periodKey: string;
+  department?: string;
+  mockScenario?: AuditPreviewMockScenario;
+}
+
+export interface PayrollAuditErrorItem {
+  id: string;
+  employeeCode: string;
+  employeeName: string;
+  department: string;
+  workDate: string;
+  errorDetail: string;
+  status: AttendanceAuditStatus;
+  statusLabel: string;
+}
+
+export interface PayrollAuditPreviewResponse {
+  periodKey: string;
+  monthLabel: string;
+  hasErrors: boolean;
+  totalErrors: number;
+  affectedEmployeeCount: number;
+  items: PayrollAuditErrorItem[];
+}

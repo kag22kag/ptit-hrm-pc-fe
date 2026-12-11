@@ -1,5 +1,7 @@
 import {
   INITIAL_NOVEMBER_ROWS,
+  MOCK_AUDIT_PREVIEW_CLEAN,
+  MOCK_AUDIT_PREVIEW_WITH_ERRORS,
   MOCK_PAYROLL_DATA_ISSUES,
   MOCK_PAYROLL_PERIODS,
 } from '../data/payrollMock';
@@ -7,6 +9,8 @@ import type { ApiResponse } from '../types/common';
 import type {
   PayrollAdjustmentItem,
   PayrollAdjustmentType,
+  PayrollAuditPreviewRequest,
+  PayrollAuditPreviewResponse,
   PayrollDataIssue,
   PayrollEmployeeRow,
   PayrollHistoryEntry,
@@ -295,6 +299,35 @@ export const payrollService = {
     const res = await apiClient.get<ApiResponse<PayrollHistoryEntry[]>>(
       `/payroll/history?${params.toString()}`,
     );
+    return res.data;
+  },
+
+  async auditPreview(
+    payload: PayrollAuditPreviewRequest,
+  ): Promise<PayrollAuditPreviewResponse> {
+    if (isMockMode) {
+      const base =
+        payload.mockScenario === 'clean'
+          ? MOCK_AUDIT_PREVIEW_CLEAN
+          : MOCK_AUDIT_PREVIEW_WITH_ERRORS;
+      const cloned: PayrollAuditPreviewResponse = {
+        ...structuredClone(base),
+        periodKey: payload.periodKey,
+      };
+      return mockDelay(cloned, 320);
+    }
+
+    const body: { periodKey: string; department?: string } = {
+      periodKey: payload.periodKey,
+    };
+    if (payload.department && payload.department !== 'all') {
+      body.department = payload.department;
+    }
+
+    const res = await apiClient.post<
+      ApiResponse<PayrollAuditPreviewResponse>,
+      { periodKey: string; department?: string }
+    >('/payroll/audit-preview', body);
     return res.data;
   },
 };

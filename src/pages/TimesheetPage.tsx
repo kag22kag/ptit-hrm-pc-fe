@@ -8,10 +8,8 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AttendanceSidebar } from '../components/attendance/AttendanceSidebar';
-import {
-  LockTimesheetModal,
-  TimesheetCellModal,
-} from '../components/attendance/TimesheetModals';
+import { AuditPreviewModal } from '../components/attendance/AuditPreviewModal';
+import { TimesheetCellModal } from '../components/attendance/TimesheetModals';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorState } from '../components/common/ErrorState';
 import { LoadingState } from '../components/common/LoadingState';
@@ -101,10 +99,10 @@ export function TimesheetPage() {
     setToastMessage(`Đã cập nhật công ngày ${String(day).padStart(2, '0')}/12/2026.`);
   };
 
-  const handleConfirmLock = async () => {
-    const locked = await attendanceService.lockTimesheet();
+  const handleConfirmLock = async (force: boolean) => {
+    const locked = await attendanceService.lockTimesheet({ force });
     setData(locked);
-    setToastMessage(`Đã chốt và khóa bảng công ${locked.monthLabel}.`);
+    setToastMessage(`Đã đóng băng kỳ công ${locked.monthLabel}.`);
   };
 
   return (
@@ -146,7 +144,7 @@ export function TimesheetPage() {
               onClick={() => setIsLockModalOpen(true)}
               className="h-[40px] cursor-pointer rounded-[8px] bg-[#247b95] px-4 text-[14px] font-medium text-white hover:bg-[#1e687f] disabled:cursor-not-allowed disabled:bg-[#aab8c6]"
             >
-              {data?.isLocked ? 'Bảng công đã khóa' : 'Chốt bảng công'}
+              {data?.isLocked ? 'Kỳ công đã đóng băng' : 'Đóng băng kỳ công'}
             </button>
           </div>
         </div>
@@ -353,10 +351,12 @@ export function TimesheetPage() {
         onAdjust={handleAdjustCell}
       />
 
-      <LockTimesheetModal
+      <AuditPreviewModal
         isOpen={isLockModalOpen}
+        periodKey="2026-12"
         monthLabel={data?.monthLabel ?? 'Tháng 12/2026'}
-        unresolvedErrorCount={data?.unresolvedErrorCount ?? 0}
+        department={department}
+        defaultHasTimesheetErrors={(data?.unresolvedErrorCount ?? 0) > 0}
         onClose={() => setIsLockModalOpen(false)}
         onGoFixErrors={() => navigate('/attendance/logs')}
         onConfirmLock={handleConfirmLock}

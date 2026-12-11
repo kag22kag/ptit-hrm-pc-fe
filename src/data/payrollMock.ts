@@ -1,4 +1,5 @@
 import type {
+  PayrollAuditPreviewResponse,
   PayrollDataIssue,
   PayrollEmployeeRow,
   PayrollPeriodData,
@@ -131,3 +132,52 @@ export const MOCK_PAYROLL_DATA_ISSUES: PayrollDataIssue[] = [
     severity: 'warning',
   },
 ];
+
+export const MOCK_AUDIT_PREVIEW_WITH_ERRORS: PayrollAuditPreviewResponse = {
+  periodKey: '2026-12',
+  monthLabel: 'Tháng 12/2026',
+  hasErrors: true,
+  totalErrors: 3,
+  affectedEmployeeCount: 2,
+  items: [
+    {
+      id: 'AUD-001',
+      employeeCode: 'NV001',
+      employeeName: 'User 1',
+      department: 'Nhân sự',
+      workDate: '03/12/2026',
+      errorDetail: 'Thiếu check-out',
+      status: 'CONG_LOI',
+      statusLabel: 'Công lỗi',
+    },
+    {
+      id: 'AUD-002',
+      employeeCode: 'NV002',
+      employeeName: 'User 2',
+      department: 'Kế toán',
+      workDate: '07/12/2026',
+      errorDetail: 'Sai vị trí GPS',
+      status: 'CONG_LOI',
+      statusLabel: 'Công lỗi',
+    },
+    {
+      id: 'AUD-003',
+      employeeCode: 'NV002',
+      employeeName: 'User 2',
+      department: 'Kế toán',
+      workDate: '08/12/2026',
+      errorDetail: 'Thiếu check-in',
+      status: 'CONG_LOI',
+      statusLabel: 'Công lỗi',
+    },
+  ],
+};
+
+export const MOCK_AUDIT_PREVIEW_CLEAN: PayrollAuditPreviewResponse = {
+  periodKey: '2026-12',
+  monthLabel: 'Tháng 12/2026',
+  hasErrors: false,
+  totalErrors: 0,
+  affectedEmployeeCount: 0,
+  items: [],
+};

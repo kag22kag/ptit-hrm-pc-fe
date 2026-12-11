@@ -353,10 +353,10 @@ export const attendanceService = {
     return res.data;
   },
 
-  async lockTimesheet(): Promise<TimesheetData> {
+  async lockTimesheet(options?: { force?: boolean }): Promise<TimesheetData> {
     if (isMockMode) {
       const errors = countUnresolvedErrors(timesheetStore.rows);
-      if (errors > 0) {
+      if (errors > 0 && !options?.force) {
         throw new ApiClientError(
           `Còn ${errors} bản ghi công lỗi chưa được xử lý.`,
           400,
@@ -370,9 +370,9 @@ export const attendanceService = {
       return mockDelay(timesheetStore, 280);
     }
 
-    const res = await apiClient.post<ApiResponse<TimesheetData>, Record<string, never>>(
+    const res = await apiClient.post<ApiResponse<TimesheetData>, { force: boolean }>(
       '/attendance/timesheet/lock',
-      {},
+      { force: Boolean(options?.force) },
     );
     return res.data;
   },

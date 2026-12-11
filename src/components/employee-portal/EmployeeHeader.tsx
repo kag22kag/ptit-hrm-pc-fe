@@ -2,6 +2,7 @@ import { Bell, LogOut, User } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ptitLogoTeal from '../../assets/ptit-hrm-logo-teal.png';
 import type { AuthUser } from '../../types/auth';
+import { WorkspaceSwitcher } from '../common/WorkspaceSwitcher';
 
 interface EmployeeHeaderProps {
   user: AuthUser;
@@ -79,6 +80,8 @@ export function EmployeeHeader({
 
         {/* Right Utility Bar */}
         <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+          <WorkspaceSwitcher user={user} currentMode="personal" />
+
           <Link
             to="/employee/notifications"
             aria-label="Thông báo"

@@ -1,6 +1,6 @@
 # PTIT HRM PC — Backend API Contract
 
-Tài liệu mô tả đầy đủ các API Endpoint, Method, Request Payload và Response Type cho cả hai phân quyền **HR/Admin (`HR`)** và **Nhân viên (`EMPLOYEE`)** đang được khai báo trong `src/services/` và `src/types/`.
+Tài liệu mô tả đầy đủ các API Endpoint, Method, Request Payload và Response Type cho các phân quyền **HR/Giám đốc (`HR` / `DIRECTOR`)**, **Trưởng phòng (`MANAGER`)** và **Nhân viên (`EMPLOYEE`)** đang được khai báo trong `src/services/` và `src/types/`.
 
 - **Base URL:** cấu hình qua biến môi trường `VITE_API_BASE_URL` (mặc định `http://localhost:8080/api/v1`)
 - **Chế độ Mock:** điều khiển qua `VITE_USE_MOCK` (`true` dùng dữ liệu mẫu trong `src/data/`, `false` gọi trực tiếp API thật qua `src/services/apiClient.ts`)
@@ -28,10 +28,11 @@ Tài liệu mô tả đầy đủ các API Endpoint, Method, Request Payload và
 
 | Nhóm | Endpoint | Method | Request Payload | Response `data` Type | Service |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Auth | `/auth/login` | `POST` | `LoginRequest` (`{ identifier, password }`) | `AuthSession` (`{ accessToken, user: AuthUser }` — có `portalRole: 'HR' \| 'EMPLOYEE'`) | `authService.login` |
+| Auth | `/auth/login` | `POST` | `LoginRequest` (`{ identifier, password }`) | `AuthSession` (`{ accessToken, user: AuthUser }` — có `portalRole: 'EMPLOYEE' \| 'MANAGER' \| 'HR' \| 'DIRECTOR'`) | `authService.login` |
 | Auth | `/auth/logout` | `POST` | `{}` | `null` | `authService.logout` |
 | Auth | `/auth/me` | `GET` | — | `AuthUser` | `authService.getCurrentUser` |
 | Auth | `/auth/forgot-password` | `POST` | `ForgotPasswordRequest` (`{ identifier }`) | `ForgotPasswordResponse` | `authService.requestPasswordReset` |
+| Auth | `/auth/reset-password` | `POST` | `ResetPasswordRequest` (`{ identifier, otp, newPassword, confirmPassword }`) | `ResetPasswordResponse` (`{ message: string }`) | `authService.resetPassword` |
 | Thông báo HR | `/notifications` | `GET` | — | `NotificationItem[]` | `notificationService.getNotifications` |
 | Thông báo HR | `/notifications/read-all` | `PATCH` | `{}` | `NotificationItem[]` | `notificationService.markAllAsRead` |
 
@@ -79,12 +80,13 @@ Tài liệu mô tả đầy đủ các API Endpoint, Method, Request Payload và
 | `/attendance/logs/:id` | `PATCH` | `{ checkIn, checkOut, note }` | `AttendanceLogRecord` | `attendanceService.adjustAttendanceLog` |
 | `/attendance/timesheet` | `GET` | `?department=` | `TimesheetData` | `attendanceService.getTimesheet` |
 | `/attendance/timesheet/cell` | `PATCH` | `{ employeeId, day, checkIn, checkOut }` | `TimesheetData` | `attendanceService.adjustTimesheetCell` |
-| `/attendance/timesheet/lock` | `POST` | `{}` | `TimesheetData` | `attendanceService.lockTimesheet` |
+| `/attendance/timesheet/lock` | `POST` | `{ force?: boolean }` | `TimesheetData` | `attendanceService.lockTimesheet` |
 
 ### 2.5 Tiền lương (HR/Kế toán)
 | Endpoint | Method | Query / Request Payload | Response `data` Type | Service |
 | :--- | :--- | :--- | :--- | :--- |
 | `/payroll/periods/:periodKey` | `GET` | `?department=&search=` | `PayrollPeriodData` | `payrollService.getPayrollPeriod` |
+| `/payroll/audit-preview` | `POST` | `PayrollAuditPreviewRequest` (`{ periodKey, department? }`) | `PayrollAuditPreviewResponse` (`{ periodKey, monthLabel, hasErrors, totalErrors, affectedEmployeeCount, items: PayrollAuditErrorItem[] }`) | `payrollService.auditPreview` |
 | `/payroll/periods/:periodKey/calculate` | `POST` | `{}` | `PayrollPeriodData` | `payrollService.calculatePayroll` |
 | `/payroll/periods/:periodKey/lock` | `POST` | `{}` | `PayrollPeriodData` | `payrollService.lockPayroll` |
 | `/payroll/periods/:periodKey/publish` | `POST` | `{}` | `PayrollPeriodData` | `payrollService.publishPayroll` |
@@ -131,3 +133,15 @@ Toàn bộ API luồng Nhân viên được gọi qua [employeePortalService.ts]
 | Phiếu lương cá nhân | `/me/payslips` | `GET` | `?period=YYYY-MM` | `PersonalPayslipItem` | `getMyPayslip` |
 | Danh sách thông báo | `/me/notifications` | `GET` | — | `EmployeeNotificationItem[]` | `getMyNotifications` |
 | Đánh dấu đã đọc thông báo | `/me/notifications/:id/read` | `PATCH` | `{}` | `EmployeeNotificationItem[]` | `markNotificationRead` |
+
+---
+
+## 4. Luồng Trưởng phòng / Quản lý bộ phận (`portalRole = 'MANAGER'`)
+
+Toàn bộ API luồng Quản lý bộ phận được gọi qua [managerService.ts](file:///d:/figmatovite/src/services/managerService.ts) và tái sử dụng các interface `RequestRecord`, `RequestStats`, `ReviewRequestPayload` trong [request.ts](file:///d:/figmatovite/src/types/request.ts) cùng `EmployeeRecord`, `EmployeeStats` trong [employee.ts](file:///d:/figmatovite/src/types/employee.ts).
+
+| Chức năng | Endpoint | Method | Query / Request Payload | Response `data` Type | Method trong Service |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Danh sách đơn phòng ban | `/manager/requests` | `GET` | `?status=pending\|all&department=` | `DepartmentRequestsResponse` (`{ department, items: RequestRecord[], stats: RequestStats }`) | `getDepartmentRequests` |
+| Duyệt / từ chối đơn phòng ban | `/manager/requests/:id/review` | `POST` | `{ decision: 'approved' \| 'rejected'; note?: string }` | `RequestRecord` | `reviewDepartmentRequest` |
+| Nhân viên phòng mình | `/manager/employees` | `GET` | `?search=&department=` | `DepartmentEmployeesResponse` (`{ department, items: EmployeeRecord[], stats: EmployeeStats }`) | `getDepartmentEmployees` |
